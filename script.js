@@ -64,19 +64,23 @@ function initAnalytics() {
 }
 
 function renderEstimator() {
-  let total, note;
+  let base = 0, note = "", buffer = 0;
   if (EST.mode === "outstation") {
-    total = EST.vehOut * EST.km;
-    note = EST.vehLabel + " • ₹" + EST.vehOut + "/km × " + EST.km.toLocaleString("en-IN") + " km • tolls extra at actuals";
+    base = EST.vehOut * EST.km;
+    // Conservative estimate for tolls/parking/state taxes so the shown price is realistic (not a low teaser).
+    buffer = Math.max(350, Math.round(base * 0.18 / 10) * 10);
+    note = EST.vehLabel + " • Base fare " + inr(base) + " (₹" + EST.vehOut + "/km × " + EST.km.toLocaleString("en-IN") + " km) + estimated tolls/parking/taxes ~" + inr(buffer) + ". Final written quote may vary by route & actuals; discounts available on WhatsApp.";
   } else {
     const extra = Math.max(0, EST.km - 80);
-    total = EST.localBase + extra * EST.vehOut;
+    base = EST.localBase + extra * EST.vehOut;
+    buffer = Math.max(200, Math.round(base * 0.12 / 10) * 10);
     note = extra === 0
-      ? EST.vehLabel + " • ₹" + EST.localBase.toLocaleString("en-IN") + " flat package (8h/80km) • tolls extra"
-      : EST.vehLabel + " • ₹" + EST.localBase.toLocaleString("en-IN") + " + " + extra.toLocaleString("en-IN") + " extra km × ₹" + EST.vehOut + " • tolls extra";
+      ? EST.vehLabel + " • Base package " + inr(base) + " (8h/80km) + estimated parking/waiting/taxes ~" + inr(buffer) + ". Final written quote shared before dispatch; discounts available on WhatsApp."
+      : EST.vehLabel + " • Base " + inr(base) + " (" + inr(EST.localBase) + " + " + extra.toLocaleString("en-IN") + " extra km × ₹" + EST.vehOut + ") + estimated parking/tolls/taxes ~" + inr(buffer) + ". Final written quote shared before dispatch; discounts available on WhatsApp.";
   }
+  const estimatedTotal = base + buffer;
   document.getElementById("estKmOut").textContent = EST.km.toLocaleString("en-IN") + " km";
-  document.getElementById("estTotal").textContent = inr(total);
+  document.getElementById("estTotal").textContent = inr(estimatedTotal);
   document.getElementById("estNote").textContent = note;
   document.getElementById("estKmLabel").textContent = EST.mode === "local" ? "EXPECTED RUNNING DISTANCE" : "JOURNEY DISTANCE";
   const journey = EST.mode === "outstation" ? "Outstation Drop" : "Full Day Local (8h/80km)";
@@ -84,8 +88,9 @@ function renderEstimator() {
     "%0A• Journey: " + encodeURIComponent(journey) +
     "%0A• Vehicle: " + encodeURIComponent(EST.vehLabel) +
     "%0A• Distance: " + encodeURIComponent(EST.km + " km") +
-    "%0A• Estimated fare: " + encodeURIComponent(inr(total)) +
-    "%0APlease confirm availability and dispatch time.";
+    "%0A• Base fare: " + encodeURIComponent(inr(base)) +
+    "%0A• Estimated total (incl. typical tolls/charges): " + encodeURIComponent(inr(estimatedTotal)) +
+    "%0APlease share final written quote, availability and any discount.";
   document.getElementById("estBookBtn").href = "https://wa.me/917210669203?text=" + msg;
 }
 
